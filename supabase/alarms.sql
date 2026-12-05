@@ -119,28 +119,30 @@ begin
       'Kein Training – oder hängt der Strava-Sync? Letzter Import ' || (select to_char(max(created_at) at time zone 'Europe/Berlin', fmt) from activities) || '.', 'me-db-strava.html', true);
   end if;
 
-  -- Neuer Hund
-  for r in select id, name, ort from hund_kandidaten d where status = 'neu' and not exists (select 1 from hund_nachrichten m
-      where m.kandidat_id = d.id and m.richtung = 'raus' and m.status in ('freigegeben','gesendet','fehler')) loop
-    k := 'hund-neu-' || r.id; keys := keys || k;
-    perform raise_alarm(k, 'hund', 'info', 'Neuer Hund: ' || r.name || coalesce(' (' || r.ort || ')', ''), 'Neuer Kandidat gefunden.', 'me-db-hund.html', true);
-  end loop;
-  for r in select id, name from hund_kandidaten where status = 'antwort' loop
-    k := 'hund-antwort-' || r.id; keys := keys || k;
-    perform raise_alarm(k, 'hund', 'warn', 'Neuer Hund: Antwort zu ' || r.name, 'Es ist eine Antwort eingegangen.', 'me-db-hund.html', true);
-  end loop;
-  for r in select id, name, aktion from hund_kandidaten where aktion is not null and aktion <> '' and not coalesce(aktion_erledigt, false) loop
-    k := 'hund-aktion-' || r.id; keys := keys || k;
-    perform raise_alarm(k, 'hund', 'warn', 'Neuer Hund: Aktion für dich – ' || r.name, left(r.aktion, 300), 'me-db-hund.html', true);
-  end loop;
-  select count(*) into n from hund_nachrichten where richtung = 'raus' and
-    (status = 'fehler' or (status = 'freigegeben' and coalesce(freigegeben_am, created_at) < now() - interval '15 minutes'));
-  if n > 0 then k := 'hund-outbox'; keys := keys || k;
-    perform raise_alarm(k, 'hund', 'crit', 'Neuer Hund: ' || n || ' Nachricht(en) hängen in der Outbox', 'Fehler oder seit über 15 min nicht versendet.', 'me-db-hund.html', true);
-  end if;
-  select count(*) into n from hund_nachrichten where richtung = 'raus' and status = 'entwurf';
-  if n > 0 then k := 'hund-entwurf'; keys := keys || k;
-    perform raise_alarm(k, 'hund', 'info', 'Neuer Hund: ' || n || ' Entwurf/Entwürfe warten auf Freigabe', null, 'me-db-hund.html', true);
+  -- Neuer Hund: seit 05.12.2026 gestoppt (Kapa gefunden). Zum Reaktivieren `if false` entfernen.
+  if false then
+    for r in select id, name, ort from hund_kandidaten d where status = 'neu' and not exists (select 1 from hund_nachrichten m
+        where m.kandidat_id = d.id and m.richtung = 'raus' and m.status in ('freigegeben','gesendet','fehler')) loop
+      k := 'hund-neu-' || r.id; keys := keys || k;
+      perform raise_alarm(k, 'hund', 'info', 'Neuer Hund: ' || r.name || coalesce(' (' || r.ort || ')', ''), 'Neuer Kandidat gefunden.', 'me-db-hund.html', true);
+    end loop;
+    for r in select id, name from hund_kandidaten where status = 'antwort' loop
+      k := 'hund-antwort-' || r.id; keys := keys || k;
+      perform raise_alarm(k, 'hund', 'warn', 'Neuer Hund: Antwort zu ' || r.name, 'Es ist eine Antwort eingegangen.', 'me-db-hund.html', true);
+    end loop;
+    for r in select id, name, aktion from hund_kandidaten where aktion is not null and aktion <> '' and not coalesce(aktion_erledigt, false) loop
+      k := 'hund-aktion-' || r.id; keys := keys || k;
+      perform raise_alarm(k, 'hund', 'warn', 'Neuer Hund: Aktion für dich – ' || r.name, left(r.aktion, 300), 'me-db-hund.html', true);
+    end loop;
+    select count(*) into n from hund_nachrichten where richtung = 'raus' and
+      (status = 'fehler' or (status = 'freigegeben' and coalesce(freigegeben_am, created_at) < now() - interval '15 minutes'));
+    if n > 0 then k := 'hund-outbox'; keys := keys || k;
+      perform raise_alarm(k, 'hund', 'crit', 'Neuer Hund: ' || n || ' Nachricht(en) hängen in der Outbox', 'Fehler oder seit über 15 min nicht versendet.', 'me-db-hund.html', true);
+    end if;
+    select count(*) into n from hund_nachrichten where richtung = 'raus' and status = 'entwurf';
+    if n > 0 then k := 'hund-entwurf'; keys := keys || k;
+      perform raise_alarm(k, 'hund', 'info', 'Neuer Hund: ' || n || ' Entwurf/Entwürfe warten auf Freigabe', null, 'me-db-hund.html', true);
+    end if;
   end if;
 
   -- Tasks
